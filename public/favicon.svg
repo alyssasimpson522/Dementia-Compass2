@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="pastelBabyBlue" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#8ecdf9" />
+    </linearGradient>
+  </defs>
+  <!-- Pastel baby blue rounded background -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#pastelBabyBlue)" />
+  <rect x="4" y="4" width="120" height="120" rx="30" stroke="#e0f2fe" stroke-width="2" />
+
+  <!-- Crisp white compass -->
+  <circle cx="64" cy="64" r="38" stroke="#ffffff" stroke-width="6" />
+  <circle cx="64" cy="64" r="30" stroke="#ffffff" stroke-width="1.75" stroke-opacity="0.55" />
+
+  <!-- Cardinal tick marks -->
+  <line x1="64" y1="20" x2="64" y2="27" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+  <line x1="64" y1="101" x2="64" y2="108" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+  <line x1="20" y1="64" x2="27" y2="64" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+  <line x1="101" y1="64" x2="108" y2="64" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+
+  <!-- White compass needle (tilted NE/SW) -->
+  <polygon points="82,46 69,69 59,59" fill="#ffffff" />
+  <polygon points="46,82 59,59 69,69" fill="#ffffff" fill-opacity="0.72" />
+  <circle cx="64" cy="64" r="4.5" fill="#8ecdf9" stroke="#ffffff" stroke-width="2.5" />
+</svg>

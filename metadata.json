@@ -1,0 +1,6 @@
+{
+  "name": "GentleClarity - Dementia Care Behavioral Learning",
+  "description": "An interactive, calming learning module for family caregivers to understand the root causes of dementia-related behavioral changes through evidence-based frameworks, interactive scenarios, and visual infographics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
