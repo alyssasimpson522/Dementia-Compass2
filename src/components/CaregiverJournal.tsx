@@ -12,6 +12,7 @@ import {
   Sparkles,
   CalendarClock,
   Loader2,
+  ExternalLink,
 } from 'lucide-react';
 import {
   collection,
@@ -129,6 +130,7 @@ export const CaregiverJournal: React.FC = () => {
     isAuthReady,
     isProfileReady,
     isSigningIn,
+    isEmbeddedFrame,
     signInWithGoogle,
   } = useAuth();
 
@@ -511,30 +513,48 @@ export const CaregiverJournal: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="bg-sky-50/80 rounded-2xl p-3.5 sm:p-4 border border-sky-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-sky-950">
-          <div className="flex items-start gap-3">
-            <Lock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              <span className="font-bold">Saved on this device only: </span>
-              Your notes stay private in this browser. Sign in with Google anytime to back them up safely across phones or tablets.
-            </p>
+        <div className="bg-sky-50/80 rounded-2xl p-3.5 sm:p-4 border border-sky-200/70 space-y-2.5 text-xs sm:text-sm text-sky-950">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <Lock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <span className="font-bold">Saved on this device only: </span>
+                Your notes stay private in this browser. Sign in with Google anytime to back them up safely across phones or tablets.
+              </p>
+            </div>
+            {isAuthReady && (
+              <button
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                disabled={isSigningIn}
+                className="w-full sm:w-auto shrink-0 min-h-[42px] px-4 py-2 rounded-full bg-white hover:bg-sky-100/70 disabled:opacity-60 text-sky-900 border border-sky-300/80 text-xs font-semibold inline-flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95"
+              >
+                {isSigningIn ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
+                ) : (
+                  <LogIn className="w-3.5 h-3.5 text-sky-600" />
+                )}
+                <span>
+                  {isSigningIn ? 'Signing in...' : 'Back Up with Google'}
+                </span>
+              </button>
+            )}
           </div>
-          {isAuthReady && (
-            <button
-              type="button"
-              onClick={() => void signInWithGoogle()}
-              disabled={isSigningIn}
-              className="w-full sm:w-auto shrink-0 min-h-[42px] px-4 py-2 rounded-full bg-white hover:bg-sky-100/70 disabled:opacity-60 text-sky-900 border border-sky-300/80 text-xs font-semibold inline-flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95"
-            >
-              {isSigningIn ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
-              ) : (
-                <LogIn className="w-3.5 h-3.5 text-sky-600" />
-              )}
+          {isEmbeddedFrame && (
+            <div className="pt-2 border-t border-sky-200/60 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-sky-900">
               <span>
-                {isSigningIn ? 'Signing in...' : 'Back Up with Google'}
+                Using the preview window? Google Sign-In works best in a full browser tab:
               </span>
-            </button>
+              <a
+                href={window.location.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:text-sky-900 underline underline-offset-2"
+              >
+                <span>Open App in New Tab</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           )}
         </div>
       )}

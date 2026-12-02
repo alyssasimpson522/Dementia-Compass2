@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { TRIGGER_CATEGORIES } from '../data/learningContent';
 import { EvidenceCitations } from './EvidenceCitations';
 import {
@@ -171,6 +172,9 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
     setActiveTierId(tierId);
     if (openSheetOnMobile && typeof window !== 'undefined' && window.innerWidth < 1024) {
       setIsMobileSheetOpen(true);
+      requestAnimationFrame(() => {
+        sheetBodyRef.current?.scrollTo({ top: 0 });
+      });
     }
   };
 
@@ -256,7 +260,7 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
                 className="bg-white p-3.5 rounded-2xl border border-sky-100 shadow-2xs space-y-1.5"
               >
                 <div className="text-sm font-bold text-slate-800">{ex.title}</div>
-                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed line-clamp-3">
+                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
                   {ex.description}
                 </p>
                 <div className="text-xs text-sky-800 font-medium pt-0.5">
@@ -774,95 +778,98 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
         </div>
       </div>
 
-      {/* Mobile iOS Slide-Up Bottom Sheet for Iceberg Level Details */}
-      {isMobileSheetOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden bg-slate-900/55 backdrop-blur-xs flex items-end justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="iceberg-sheet-title"
-          onClick={() => setIsMobileSheetOpen(false)}
-        >
+      {/* Mobile iOS Slide-Up Bottom Sheet for Iceberg Level Details (portaled to body so ancestor animations never trap fixed positioning) */}
+      {isMobileSheetOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="bg-white rounded-t-[2rem] w-full max-w-xl max-h-[88dvh] flex flex-col border-t border-sky-100 shadow-2xl animate-ios-sheet-up overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 lg:hidden bg-slate-900/55 backdrop-blur-xs flex items-end justify-center"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="iceberg-sheet-title"
+            onClick={() => setIsMobileSheetOpen(false)}
           >
-            {/* Sticky Sheet Grab Handle & Level Header */}
-            <div className="px-4 pt-2.5 pb-3 border-b border-sky-100 bg-white shrink-0">
-              <div
-                className="w-10 h-1.5 rounded-full bg-sky-200/90 mx-auto mb-2.5"
-                aria-hidden="true"
-              />
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-blue-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <CurrentIcon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-sky-700 truncate">
-                      {currentTier.depthLabel}
-                    </div>
-                    <h3
-                      id="iceberg-sheet-title"
-                      className="text-base font-bold text-slate-900 leading-snug"
-                    >
-                      {currentTier.title}
-                    </h3>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSheetOpen(false)}
-                  aria-label="Close level details"
-                  className="w-11 h-11 rounded-full bg-sky-50 hover:bg-sky-100 text-slate-600 border border-sky-100 flex items-center justify-center shrink-0 active:scale-95 transition-all"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Scrollable Level Content */}
             <div
-              ref={sheetBodyRef}
-              className="flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-4"
+              className="bg-white rounded-t-[2rem] w-full max-w-xl max-h-[88dvh] flex flex-col border-t border-sky-100 shadow-2xl animate-ios-sheet-up overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
             >
-              {renderTierDetails(true)}
-            </div>
+              {/* Sticky Sheet Grab Handle & Level Header */}
+              <div className="px-4 pt-2.5 pb-3 border-b border-sky-100 bg-white shrink-0">
+                <div
+                  className="w-10 h-1.5 rounded-full bg-sky-200/90 mx-auto mb-2.5"
+                  aria-hidden="true"
+                />
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-blue-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <CurrentIcon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-sky-700 truncate">
+                        {currentTier.depthLabel}
+                      </div>
+                      <h3
+                        id="iceberg-sheet-title"
+                        className="text-base font-bold text-slate-900 leading-snug"
+                      >
+                        {currentTier.title}
+                      </h3>
+                    </div>
+                  </div>
 
-            {/* Sticky Bottom Stepper Footer (Previous / Next Level) */}
-            <div className="border-t border-sky-100 bg-white px-4 pt-2.5 pb-[calc(0.85rem+env(safe-area-inset-bottom))] shrink-0">
-              <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-2 px-0.5 tabular-nums">
-                <span>
-                  Level {activeTierIndex + 1} of {tiers.length}
-                </span>
-                <span>{currentTier.depthPercent}</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileSheetOpen(false)}
+                    aria-label="Close level details"
+                    className="w-11 h-11 rounded-full bg-sky-50 hover:bg-sky-100 text-slate-600 border border-sky-100 flex items-center justify-center shrink-0 active:scale-95 transition-all"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleStepTier(-1)}
-                  disabled={activeTierIndex === 0}
-                  className="min-h-[46px] px-4 py-2.5 rounded-full bg-white hover:bg-sky-50 border border-sky-200/90 text-sky-900 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
-                >
-                  <ChevronLeft className="w-4 h-4 shrink-0" />
-                  <span>Previous Level</span>
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleStepTier(1)}
-                  disabled={activeTierIndex === tiers.length - 1}
-                  className="min-h-[46px] px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
-                >
-                  <span>Next Level</span>
-                  <ChevronRight className="w-4 h-4 shrink-0" />
-                </button>
+              {/* Scrollable Level Content */}
+              <div
+                ref={sheetBodyRef}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y bg-white px-4 py-4"
+              >
+                {renderTierDetails(true)}
+              </div>
+
+              {/* Sticky Bottom Stepper Footer (Previous / Next Level) */}
+              <div className="border-t border-sky-100 bg-white px-4 pt-2.5 pb-[calc(0.85rem+env(safe-area-inset-bottom))] shrink-0">
+                <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-2 px-0.5 tabular-nums">
+                  <span>
+                    Level {activeTierIndex + 1} of {tiers.length}
+                  </span>
+                  <span>{currentTier.depthPercent}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleStepTier(-1)}
+                    disabled={activeTierIndex === 0}
+                    className="min-h-[46px] px-4 py-2.5 rounded-full bg-white hover:bg-sky-50 border border-sky-200/90 text-sky-900 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
+                  >
+                    <ChevronLeft className="w-4 h-4 shrink-0" />
+                    <span>Previous Level</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleStepTier(1)}
+                    disabled={activeTierIndex === tiers.length - 1}
+                    className="min-h-[46px] px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
+                  >
+                    <span>Next Level</span>
+                    <ChevronRight className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

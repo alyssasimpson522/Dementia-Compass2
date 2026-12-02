@@ -66,6 +66,7 @@ interface AuthContextValue {
   isAuthReady: boolean;
   isProfileReady: boolean;
   isSigningIn: boolean;
+  isEmbeddedFrame: boolean;
   authError: string | null;
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<void>;
@@ -85,6 +86,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [fatalError, setFatalError] = useState<Error | null>(null);
+  const [isEmbeddedFrame] = useState<boolean>(() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  });
   const [completedDecoders, setCompletedDecoders] = useState<string[]>(() =>
     loadLocalDecoders()
   );
@@ -283,6 +291,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setAuthError(
           'Your browser blocked the sign-in window. Please allow pop-ups for this site and try again.'
         );
+      } else if (
+        code === 'auth/missing-initial-state' ||
+        code === 'auth/web-storage-unsupported' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/internal-error'
+      ) {
+        setAuthError(
+          isEmbeddedFrame
+            ? 'Google Sign-In cannot read browser session storage inside an embedded preview. Please open this app in a full browser tab and try again.'
+            : 'Your browser blocked temporary sign-in storage. Please exit Private/Incognito mode, allow cookies for sign-in, and try again.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          'This website address is not authorized for sign-in yet. Please use the main app link or add this domain in Firebase Console.'
+        );
       } else if (code === 'auth/network-request-failed') {
         setAuthError('Unable to sign in while offline. Please check your connection.');
       } else {
@@ -291,7 +314,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setIsSigningIn(false);
     }
-  }, [isSigningIn]);
+  }, [isSigningIn, isEmbeddedFrame]);
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
@@ -309,6 +332,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isAuthReady,
         isProfileReady,
         isSigningIn,
+        isEmbeddedFrame,
         authError,
         clearAuthError: () => setAuthError(null),
         signInWithGoogle,

@@ -61,11 +61,11 @@
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-ios-sheet-up {
-  animation: iosSheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: iosSheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
