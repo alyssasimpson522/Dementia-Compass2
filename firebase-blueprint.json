@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "CaregiverProfile": {
+      "title": "Caregiver Profile",
+      "description": "Private profile and synced learning progress for an authenticated family caregiver.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the caregiver owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display name from Google Sign-In.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the caregiver (PII, owner-read only).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "completedDecoders": {
+          "type": "array",
+          "description": "Bounded list of practiced Real-Life Examples card IDs synced across devices."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the caregiver profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the caregiver profile was last updated."
+        }
+      },
+      "required": ["uid", "completedDecoders", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "Caregiver Journal Entry",
+      "description": "A private behavioral observation or care note created by a caregiver.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the caregiver who owns this note.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "description": "Observation or care note text.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "tag": {
+          "type": "string",
+          "description": "Optional category tag for the observation.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional ISO timestamp preserving original creation date when imported from local device storage.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the journal entry document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the journal entry document was last modified."
+        }
+      },
+      "required": ["userId", "text", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CaregiverProfile" },
+      "description": "Stores each caregiver's private profile, email PII (owner-only read), and synced practiced Real-Life Examples IDs."
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Stores private caregiver journal entries scoped exclusively to the owning user."
+    }
+  }
+}

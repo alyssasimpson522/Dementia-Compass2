@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TRIGGER_CATEGORIES } from '../data/learningContent';
 import { EvidenceCitations } from './EvidenceCitations';
 import {
@@ -8,10 +8,12 @@ import {
   Volume2,
   UserX,
   Brain,
-  Sparkles,
   Info,
   Heart,
   Lightbulb,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 export type IcebergTierId = 'visible' | 'physical' | 'environmental' | 'emotional' | 'neurological';
@@ -40,6 +42,8 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
 }) => {
   const [activeTierId, setActiveTierId] = useState<IcebergTierId>('physical');
   const [hoveredTierId, setHoveredTierId] = useState<IcebergTierId | null>(null);
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(false);
+  const sheetBodyRef = useRef<HTMLDivElement | null>(null);
 
   const tiers: IcebergTier[] = [
     {
@@ -152,32 +156,161 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
     },
   ];
 
-  const currentTier = tiers.find((t) => t.id === activeTierId) || tiers[1];
+  const activeTierIndex = Math.max(
+    0,
+    tiers.findIndex((t) => t.id === activeTierId)
+  );
+  const currentTier = tiers[activeTierIndex] || tiers[1];
   const CurrentIcon = currentTier.icon;
   const isHovered = (id: IcebergTierId) => hoveredTierId === id || activeTierId === id;
 
   // Retrieve matching detailed trigger examples from learning data
   const matchingCategory = TRIGGER_CATEGORIES.find((c) => c.id === activeTierId);
 
-  return (
-    <div className="bg-gradient-to-b from-white/95 via-sky-50/30 to-blue-50/20 rounded-[1.75rem] sm:rounded-[2.5rem] border border-sky-100/80 p-4 sm:p-9 shadow-sm shadow-sky-100/50 space-y-5 sm:space-y-8">
-      {/* Soft Header with flowing curved badge */}
-      <div className="max-w-3xl">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-100/70 border border-sky-200/60 text-xs font-semibold text-sky-800 mb-2.5 shadow-2xs">
-          <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-          <span>Core Educational Model</span>
+  const handleSelectTier = (tierId: IcebergTierId, openSheetOnMobile = true) => {
+    setActiveTierId(tierId);
+    if (openSheetOnMobile && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsMobileSheetOpen(true);
+    }
+  };
+
+  const handleStepTier = (direction: -1 | 1) => {
+    const nextIdx = Math.min(tiers.length - 1, Math.max(0, activeTierIndex + direction));
+    setActiveTierId(tiers[nextIdx].id);
+    sheetBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenResourcesFromSheet = () => {
+    setIsMobileSheetOpen(false);
+    onOpenResources?.();
+  };
+
+  useEffect(() => {
+    if (!isMobileSheetOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileSheetOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    const prevOverflow = document.body.style.overflow;
+    if (window.innerWidth < 1024) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMobileSheetOpen]);
+
+  const renderTierDetails = (forSheet = false) => (
+    <div className="space-y-4 sm:space-y-5">
+      {/* Observable vs Hidden Factors */}
+      <div>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center gap-1.5">
+          <Info className="w-3.5 h-3.5 text-sky-600" />
+          <span>
+            {currentTier.isAboveWater
+              ? 'Common Observable Behaviors (What You Witness):'
+              : 'Hidden Submerged Triggers in This Depth:'}
+          </span>
+        </h4>
+        <div className="space-y-2">
+          {currentTier.keySigns.map((sign, idx) => (
+            <div
+              key={idx}
+              className="bg-sky-50/60 p-3 rounded-2xl border border-sky-100/80 text-sm text-slate-700 flex items-start gap-2.5 transition-colors hover:bg-sky-50"
+            >
+              <span className="w-2 h-2 rounded-full bg-sky-500 mt-2 shrink-0" />
+              <span className="leading-relaxed">{sign}</span>
+            </div>
+          ))}
         </div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
-          The Dementia Behavior Iceberg
-        </h2>
-        <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-          Just like an ocean iceberg, <span className="font-semibold text-slate-800">only 10% of what is happening is visible above the surface</span>.
-          When a loved one resists care, shouts, or paces, those actions are merely the visible tip.
-          Explore each level of the iceberg below to understand what their brain and body are experiencing beneath the waterline.
+      </div>
+
+      {/* Neurological / Psychological Rationale */}
+      <div className="bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-sky-50/60 p-4 rounded-2xl border border-sky-200/70 space-y-1.5">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-sky-950">
+          <Brain className="w-4 h-4 text-sky-600" />
+          <span>What Is Happening Inside Their Brain:</span>
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed font-normal">
+          {currentTier.clinicalInsight}
         </p>
       </div>
 
-      {/* Main Interactive Stage with soft rounded silhouettes */}
+      {/* Deep Learning Case Examples */}
+      {matchingCategory && matchingCategory.commonExamples.length > 0 && (
+        <div className="space-y-2.5 pt-1">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+            <span>Real-Life Triggers & Clues for Family Members:</span>
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {matchingCategory.commonExamples.slice(0, 2).map((ex, idx) => (
+              <div
+                key={idx}
+                className="bg-white p-3.5 rounded-2xl border border-sky-100 shadow-2xs space-y-1.5"
+              >
+                <div className="text-sm font-bold text-slate-800">{ex.title}</div>
+                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed line-clamp-3">
+                  {ex.description}
+                </p>
+                <div className="text-xs text-sky-800 font-medium pt-0.5">
+                  <span className="font-semibold text-sky-950">Clue: </span>
+                  {ex.clueForCaregiver}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Evidence-Based Caregiver Mindset Guidance */}
+      <div className="bg-sky-100/70 p-4 rounded-2xl border border-sky-200/80 space-y-1 shadow-2xs">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-sky-950">
+          <ShieldAlert className="w-4 h-4 text-sky-700" />
+          <span>How Caregivers Can Reframe This:</span>
+        </div>
+        <p className="text-sm text-sky-950 leading-relaxed font-medium">
+          {currentTier.whatCaregiverCanDo}
+        </p>
+      </div>
+
+      {/* Caregiver Anchor Motto */}
+      <div className="rounded-2xl sm:rounded-full bg-gradient-to-r from-sky-50 to-blue-100/70 px-4 py-2.5 border border-sky-200/80 text-sm italic text-sky-900 flex items-center gap-2">
+        <Heart className="w-4 h-4 text-sky-600 shrink-0 fill-sky-200" />
+        <span>
+          <span className="font-medium not-italic text-sky-950">Takeaway: </span>
+          <span className="leading-snug">"{currentTier.caregiverMotto}"</span>
+        </span>
+      </div>
+
+      {/* Evidence Citations linking to Additional Resources */}
+      <EvidenceCitations
+        resourceIds={currentTier.evidenceResourceIds}
+        onOpenResources={forSheet ? handleOpenResourcesFromSheet : onOpenResources}
+      />
+    </div>
+  );
+
+  return (
+    <div className="bg-gradient-to-b from-white/95 via-sky-50/30 to-blue-50/20 rounded-[1.75rem] sm:rounded-[2.5rem] border border-sky-100/80 p-3.5 sm:p-9 shadow-sm shadow-sky-100/50 space-y-4 sm:space-y-8">
+      {/* Soft Header */}
+      <div className="max-w-3xl">
+        <h2 className="text-xl sm:text-3xl font-bold text-slate-800 tracking-tight">
+          The Dementia Behavior Iceberg
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-600 mt-1.5 sm:mt-2 leading-relaxed">
+          Just like an ocean iceberg, <span className="font-semibold text-slate-800">only 10% of what is happening is visible above the surface</span>.
+          Tap any level of the iceberg below to see what their brain and body are experiencing beneath the waterline.
+        </p>
+      </div>
+
+      {/* Main Interactive Stage */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-start">
         {/* Left Column: Authentic Organic SVG Iceberg Canvas */}
         <div className="lg:col-span-6 bg-gradient-to-b from-sky-50 via-sky-100/50 to-blue-200/40 rounded-[1.5rem] sm:rounded-[2rem] p-3.5 sm:p-6 border border-sky-200/60 shadow-xs flex flex-col items-center">
@@ -185,17 +318,19 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
           <div className="w-full flex items-center justify-between text-xs text-slate-600 mb-2 px-1">
             <span className="font-semibold text-sky-900 flex items-center gap-1.5">
               <Eye className="w-4 h-4 text-sky-600" />
-              <span>Interactive Iceberg Diagram</span>
+              <span>Interactive Iceberg</span>
             </span>
-            <span className="text-[11px] text-sky-700/80">Click any level to learn</span>
+            <span className="text-[11px] text-sky-700/90 font-medium">
+              <span className="lg:hidden">Tap any level to read</span>
+              <span className="hidden lg:inline">Click any level to learn</span>
+            </span>
           </div>
 
           {/* SVG Canvas for the Realistic Iceberg */}
           <div className="w-full relative select-none">
             <svg
               viewBox="0 0 540 640"
-              className="w-full h-auto drop-shadow-sm transition-all"
-              style={{ maxHeight: '540px' }}
+              className="w-full h-auto max-h-[390px] sm:max-h-[460px] lg:max-h-[540px] drop-shadow-sm transition-all"
             >
               <defs>
                 {/* Sky Gradient */}
@@ -291,7 +426,7 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
               <g
                 id="tier-visible"
                 className="cursor-pointer transition-all duration-200"
-                onClick={() => setActiveTierId('visible')}
+                onClick={() => handleSelectTier('visible')}
                 onMouseEnter={() => setHoveredTierId('visible')}
                 onMouseLeave={() => setHoveredTierId(null)}
               >
@@ -349,7 +484,7 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
               <g
                 id="tier-physical"
                 className="cursor-pointer transition-all duration-200"
-                onClick={() => setActiveTierId('physical')}
+                onClick={() => handleSelectTier('physical')}
                 onMouseEnter={() => setHoveredTierId('physical')}
                 onMouseLeave={() => setHoveredTierId(null)}
               >
@@ -396,7 +531,7 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
               <g
                 id="tier-environmental"
                 className="cursor-pointer transition-all duration-200"
-                onClick={() => setActiveTierId('environmental')}
+                onClick={() => handleSelectTier('environmental')}
                 onMouseEnter={() => setHoveredTierId('environmental')}
                 onMouseLeave={() => setHoveredTierId(null)}
               >
@@ -442,7 +577,7 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
               <g
                 id="tier-emotional"
                 className="cursor-pointer transition-all duration-200"
-                onClick={() => setActiveTierId('emotional')}
+                onClick={() => handleSelectTier('emotional')}
                 onMouseEnter={() => setHoveredTierId('emotional')}
                 onMouseLeave={() => setHoveredTierId(null)}
               >
@@ -488,7 +623,7 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
               <g
                 id="tier-neurological"
                 className="cursor-pointer transition-all duration-200"
-                onClick={() => setActiveTierId('neurological')}
+                onClick={() => handleSelectTier('neurological')}
                 onMouseEnter={() => setHoveredTierId('neurological')}
                 onMouseLeave={() => setHoveredTierId(null)}
               >
@@ -572,16 +707,17 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
           </div>
 
           {/* Flowing pill buttons beneath graphic */}
-          <div className="w-full mt-4 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap sm:justify-center gap-1.5 pt-3 border-t border-sky-200/50">
+          <div className="w-full mt-3 sm:mt-4 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap sm:justify-center gap-1.5 pt-3 border-t border-sky-200/50">
             {tiers.map((tier) => {
               const isSelected = activeTierId === tier.id;
               return (
                 <button
                   key={tier.id}
-                  onClick={() => setActiveTierId(tier.id)}
-                  className={`py-2 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 ${
+                  type="button"
+                  onClick={() => handleSelectTier(tier.id)}
+                  className={`min-h-[40px] sm:min-h-[36px] py-2 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 active:scale-95 ${
                     isSelected
-                      ? 'bg-sky-600 text-white shadow-xs scale-102 ring-2 ring-sky-300/40'
+                      ? 'bg-sky-600 text-white shadow-xs ring-2 ring-sky-300/40'
                       : 'bg-white/90 text-sky-900 hover:bg-white hover:text-sky-950 border border-sky-200/60'
                   }`}
                 >
@@ -590,10 +726,35 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
               );
             })}
           </div>
+
+          {/* Mobile Quick Trigger Bar so selected tier is always 1 tap away */}
+          <button
+            type="button"
+            onClick={() => setIsMobileSheetOpen(true)}
+            className="lg:hidden mt-3 w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-white/95 hover:bg-white border border-sky-200/90 shadow-2xs flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-all"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                <CurrentIcon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-sky-700 truncate">
+                  {currentTier.depthPercent}
+                </div>
+                <div className="text-xs font-bold text-slate-800 truncate">
+                  {currentTier.title}
+                </div>
+              </div>
+            </div>
+            <span className="text-xs font-bold text-sky-700 whitespace-nowrap shrink-0 flex items-center gap-0.5">
+              <span>Read</span>
+              <ChevronRight className="w-4 h-4" />
+            </span>
+          </button>
         </div>
 
-        {/* Right Column: Soft Cloud-Like Learning Guide */}
-        <div className="lg:col-span-6 bg-white/90 rounded-[1.5rem] sm:rounded-[2rem] p-4 sm:p-7 border border-sky-100/90 shadow-sm shadow-sky-100/40 space-y-5">
+        {/* Desktop Right Column: Soft Cloud-Like Learning Guide */}
+        <div className="hidden lg:block lg:col-span-6 bg-white/90 rounded-[2rem] p-7 border border-sky-100/90 shadow-sm shadow-sky-100/40 space-y-5">
           {/* Header with Circular Icon Vessel */}
           <div className="flex items-center gap-3.5 pb-4 border-b border-sky-100/80">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-400 to-blue-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-sky-200">
@@ -609,92 +770,99 @@ export const IcebergInfographic: React.FC<IcebergInfographicProps> = ({
             </div>
           </div>
 
-          {/* Observable vs Hidden Factors */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-sky-600" />
-              <span>
-                {currentTier.isAboveWater
-                  ? 'Common Observable Behaviors (What You Witness):'
-                  : 'Hidden Submerged Triggers in This Depth:'}
-              </span>
-            </h4>
-            <div className="space-y-2">
-              {currentTier.keySigns.map((sign, idx) => (
-                <div
-                  key={idx}
-                  className="bg-sky-50/60 p-3 rounded-2xl border border-sky-100/80 text-sm text-slate-700 flex items-start gap-2.5 transition-colors hover:bg-sky-50"
-                >
-                  <span className="w-2 h-2 rounded-full bg-sky-500 mt-2 shrink-0" />
-                  <span className="leading-relaxed">{sign}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Neurological / Psychological Rationale */}
-          <div className="bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-sky-50/60 p-4 rounded-2xl border border-sky-200/70 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-sky-950">
-              <Brain className="w-4 h-4 text-sky-600" />
-              <span>What Is Happening Inside Their Brain:</span>
-            </div>
-            <p className="text-sm text-slate-600 leading-relaxed font-normal">
-              {currentTier.clinicalInsight}
-            </p>
-          </div>
-
-          {/* Deep Learning Case Examples (Integrated from trigger database, no practical application checklist) */}
-          {matchingCategory && matchingCategory.commonExamples.length > 0 && (
-            <div className="space-y-2.5 pt-1">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-                <span>Real-Life Triggers & Clues for Family Members:</span>
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {matchingCategory.commonExamples.slice(0, 2).map((ex, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white p-3.5 rounded-2xl border border-sky-100 shadow-2xs space-y-1.5"
-                  >
-                    <div className="text-sm font-bold text-slate-800">{ex.title}</div>
-                    <p className="text-xs sm:text-sm text-slate-500 leading-relaxed line-clamp-3">{ex.description}</p>
-                    <div className="text-xs text-sky-800 font-medium pt-0.5">
-                      <span className="font-semibold text-sky-950">Clue: </span>
-                      {ex.clueForCaregiver}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Evidence-Based Caregiver Mindset Guidance */}
-          <div className="bg-sky-100/70 p-4 rounded-2xl border border-sky-200/80 space-y-1 shadow-2xs">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-sky-950">
-              <ShieldAlert className="w-4 h-4 text-sky-700" />
-              <span>How Caregivers Can Reframe This:</span>
-            </div>
-            <p className="text-sm text-sky-950 leading-relaxed font-medium">
-              {currentTier.whatCaregiverCanDo}
-            </p>
-          </div>
-
-          {/* Caregiver Anchor Motto in a Pill Container */}
-          <div className="rounded-2xl sm:rounded-full bg-gradient-to-r from-sky-50 to-blue-100/70 px-4 py-2.5 border border-sky-200/80 text-sm italic text-sky-900 flex items-center gap-2">
-            <Heart className="w-4 h-4 text-sky-600 shrink-0 fill-sky-200" />
-            <span>
-              <span className="font-medium not-italic text-sky-950">Takeaway: </span>
-              <span className="leading-snug">"{currentTier.caregiverMotto}"</span>
-            </span>
-          </div>
-
-          {/* Evidence Citations linking to Additional Resources */}
-          <EvidenceCitations
-            resourceIds={currentTier.evidenceResourceIds}
-            onOpenResources={onOpenResources}
-          />
+          {renderTierDetails(false)}
         </div>
       </div>
+
+      {/* Mobile iOS Slide-Up Bottom Sheet for Iceberg Level Details */}
+      {isMobileSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-slate-900/55 backdrop-blur-xs flex items-end justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="iceberg-sheet-title"
+          onClick={() => setIsMobileSheetOpen(false)}
+        >
+          <div
+            className="bg-white rounded-t-[2rem] w-full max-w-xl max-h-[88dvh] flex flex-col border-t border-sky-100 shadow-2xl animate-ios-sheet-up overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Sticky Sheet Grab Handle & Level Header */}
+            <div className="px-4 pt-2.5 pb-3 border-b border-sky-100 bg-white shrink-0">
+              <div
+                className="w-10 h-1.5 rounded-full bg-sky-200/90 mx-auto mb-2.5"
+                aria-hidden="true"
+              />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-blue-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <CurrentIcon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-sky-700 truncate">
+                      {currentTier.depthLabel}
+                    </div>
+                    <h3
+                      id="iceberg-sheet-title"
+                      className="text-base font-bold text-slate-900 leading-snug"
+                    >
+                      {currentTier.title}
+                    </h3>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsMobileSheetOpen(false)}
+                  aria-label="Close level details"
+                  className="w-11 h-11 rounded-full bg-sky-50 hover:bg-sky-100 text-slate-600 border border-sky-100 flex items-center justify-center shrink-0 active:scale-95 transition-all"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Level Content */}
+            <div
+              ref={sheetBodyRef}
+              className="flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-4"
+            >
+              {renderTierDetails(true)}
+            </div>
+
+            {/* Sticky Bottom Stepper Footer (Previous / Next Level) */}
+            <div className="border-t border-sky-100 bg-white px-4 pt-2.5 pb-[calc(0.85rem+env(safe-area-inset-bottom))] shrink-0">
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-2 px-0.5 tabular-nums">
+                <span>
+                  Level {activeTierIndex + 1} of {tiers.length}
+                </span>
+                <span>{currentTier.depthPercent}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleStepTier(-1)}
+                  disabled={activeTierIndex === 0}
+                  className="min-h-[46px] px-4 py-2.5 rounded-full bg-white hover:bg-sky-50 border border-sky-200/90 text-sky-900 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
+                >
+                  <ChevronLeft className="w-4 h-4 shrink-0" />
+                  <span>Previous Level</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleStepTier(1)}
+                  disabled={activeTierIndex === tiers.length - 1}
+                  className="min-h-[46px] px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
+                >
+                  <span>Next Level</span>
+                  <ChevronRight className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

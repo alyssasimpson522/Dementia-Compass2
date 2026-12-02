@@ -224,25 +224,28 @@ export const BreathAnchorModal: React.FC<BreathAnchorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="breath-anchor-title"
       onClick={onClose}
     >
       <div
-        className="bg-gradient-to-b from-white via-sky-50/40 to-blue-50/30 rounded-[2.5rem] max-w-md w-full p-6 sm:p-7 border border-sky-100 shadow-2xl space-y-5 text-center relative"
+        className="bg-gradient-to-b from-white via-sky-50/40 to-blue-50/30 rounded-t-[2rem] sm:rounded-[2.25rem] max-w-md w-full max-h-[92dvh] overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-7 border border-sky-100 shadow-2xl space-y-4 sm:space-y-5 text-center relative animate-ios-sheet-up"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* iOS Sheet Drag Handle (mobile) */}
+        <div className="w-10 h-1.5 rounded-full bg-sky-200/90 mx-auto sm:hidden" aria-hidden="true" />
+
         {/* Top Row: Sound Toggle & Close */}
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => setSoundEnabled((s) => !s)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full text-xs font-semibold border transition-all active:scale-95 ${
               soundEnabled
                 ? 'bg-sky-100 text-sky-900 border-sky-300'
-                : 'bg-white/80 text-slate-500 border-sky-100 hover:text-sky-800'
+                : 'bg-white/80 text-slate-600 border-sky-100 hover:text-sky-800'
             }`}
             aria-pressed={soundEnabled}
           >
@@ -257,7 +260,7 @@ export const BreathAnchorModal: React.FC<BreathAnchorModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/90 hover:bg-sky-100 text-slate-500 hover:text-slate-800 border border-sky-100 flex items-center justify-center transition-colors"
+            className="w-11 h-11 rounded-full bg-white/90 hover:bg-sky-100 text-slate-500 hover:text-slate-800 border border-sky-100 flex items-center justify-center transition-all active:scale-95"
             aria-label="Close Caregiver Breath Anchor"
           >
             <X className="w-4 h-4" />
@@ -282,7 +285,7 @@ export const BreathAnchorModal: React.FC<BreathAnchorModalProps> = ({
         </div>
 
         {/* Pattern Selector Pills */}
-        <div className="flex flex-wrap justify-center gap-1.5 p-1 bg-sky-100/50 rounded-full border border-sky-200/60">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap justify-start sm:justify-center gap-1.5 p-1.5 bg-sky-100/50 rounded-full border border-sky-200/60">
           {BREATH_PATTERNS.map((p) => {
             const active = p.id === patternId;
             return (
@@ -290,7 +293,7 @@ export const BreathAnchorModal: React.FC<BreathAnchorModalProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => handleSwitchPattern(p.id)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-95 ${
                   active
                     ? 'bg-white text-sky-950 shadow-2xs border border-sky-200'
                     : 'text-slate-600 hover:text-sky-900'
@@ -386,16 +389,16 @@ export const BreathAnchorModal: React.FC<BreathAnchorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsRunning((r) => !r)}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-xs transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-6 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-xs transition-all active:scale-95"
               >
                 {isRunning ? (
                   <>
-                    <Pause className="w-3.5 h-3.5" />
+                    <Pause className="w-4 h-4" />
                     <span>Pause</span>
                   </>
                 ) : (
                   <>
-                    <Play className="w-3.5 h-3.5" />
+                    <Play className="w-4 h-4" />
                     <span>Resume</span>
                   </>
                 )}
@@ -404,23 +407,23 @@ export const BreathAnchorModal: React.FC<BreathAnchorModalProps> = ({
               <button
                 type="button"
                 onClick={handleRestart}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-sky-50 text-sky-900 border border-sky-200 text-xs font-semibold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 py-2.5 rounded-full bg-white hover:bg-sky-50 text-sky-900 border border-sky-200 text-sm font-semibold transition-all active:scale-95"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-sky-600" />
+                <RotateCcw className="w-4 h-4 text-sky-600" />
                 <span>Restart</span>
               </button>
             </div>
           </div>
         )}
 
-        <div className="text-[11px] text-slate-500 italic pt-1 border-t border-sky-100/80">
+        <div className="text-xs text-slate-500 italic pt-1 border-t border-sky-100/80">
           "You are doing the best you can in a deeply demanding moment."
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="w-full py-2.5 rounded-full bg-sky-100/80 hover:bg-sky-200/80 text-sky-950 text-xs font-semibold transition-colors"
+          className="w-full min-h-[48px] py-3 rounded-full bg-sky-100/85 hover:bg-sky-200/80 text-sky-950 text-sm font-semibold transition-all active:scale-[0.98]"
         >
           Return to Learning
         </button>

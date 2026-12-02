@@ -682,7 +682,7 @@ export const APPROVED_RESOURCES: ResourceItem[] = [
     summary:
       'The gold-standard clinical framework published in The BMJ and JAGS for evaluating behavioral symptoms by investigating hidden physical pain, environment, and communication before medication.',
     howUsedInApp:
-      'Forms the clinical backbone of our Behavior Detective cases and the 4 Submerged Levels of the Dementia Iceberg.',
+      'Forms the clinical backbone of our Real-Life Examples and the 4 Submerged Levels of the Dementia Iceberg.',
     url: 'https://www.nia.nih.gov/research/blog/2019/08/dice-approach-managing-behavioral-symptoms-dementia',
   },
   {

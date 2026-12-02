@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HomeSection } from './components/HomeSection';
 import { IcebergInfographic } from './components/IcebergInfographic';
 import { CommunicationTips } from './components/CommunicationTips';
-import { ScenarioDetective } from './components/ScenarioDetective';
 import { PerspectiveDecoder } from './components/PerspectiveDecoder';
 import { AdditionalResources } from './components/AdditionalResources';
 import { CaregiverQA } from './components/CaregiverQA';
@@ -11,61 +10,18 @@ import { CaregiverJournal } from './components/CaregiverJournal';
 import { BreathAnchorModal } from './components/BreathAnchorModal';
 import { AppLogoIcon } from './components/AppLogoIcon';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { SCENARIOS, PERSPECTIVE_DECODERS } from './data/learningContent';
-import { Brain, MessageCircleHeart, Search } from 'lucide-react';
-
-const SCENARIOS_STORAGE_KEY = 'gentleclarity_completed_scenarios';
-const DECODERS_STORAGE_KEY = 'gentleclarity_completed_decoders';
-
-function loadStoredIds(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
+import { PERSPECTIVE_DECODERS } from './data/learningContent';
+import { useAuth } from './contexts/AuthContext';
+import { Brain, MessageCircleHeart } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('home');
   const [learnView, setLearnView] = useState<'iceberg' | 'tips'>('iceberg');
-  const [examplesView, setExamplesView] = useState<'phrases' | 'detective'>('phrases');
-  const [completedScenarios, setCompletedScenarios] = useState<string[]>(() =>
-    loadStoredIds(SCENARIOS_STORAGE_KEY)
-  );
-  const [completedDecoders, setCompletedDecoders] = useState<string[]>(() =>
-    loadStoredIds(DECODERS_STORAGE_KEY)
-  );
+  const { completedDecoders, toggleDecoderCompleted } = useAuth();
   const [showCalmModal, setShowCalmModal] = useState<boolean>(false);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify(completedScenarios));
-    } catch {
-      // ignore storage quota/privacy mode errors
-    }
-  }, [completedScenarios]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DECODERS_STORAGE_KEY, JSON.stringify(completedDecoders));
-    } catch {
-      // ignore storage quota/privacy mode errors
-    }
-  }, [completedDecoders]);
-
-  const handleScenarioCompleted = (scenarioId: string) => {
-    setCompletedScenarios((prev) =>
-      prev.includes(scenarioId) ? prev : [...prev, scenarioId]
-    );
-  };
-
   const handleToggleDecoderCompleted = (cardId: string) => {
-    setCompletedDecoders((prev) =>
-      prev.includes(cardId) ? prev.filter((id) => id !== cardId) : [...prev, cardId]
-    );
+    toggleDecoderCompleted(cardId);
   };
 
   const handleStartBreathe = () => {
@@ -85,17 +41,10 @@ export default function App() {
         setLearnView('iceberg');
       } else if (sectionAnchor === 'tips') {
         setLearnView('tips');
-      } else if (sectionAnchor === 'scenario-detective') {
-        setExamplesView('detective');
-      } else if (sectionAnchor === 'perspective-decoder') {
-        setExamplesView('phrases');
       }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const totalCompletedExamples = completedScenarios.length + completedDecoders.length;
-  const totalAvailableExamples = SCENARIOS.length + PERSPECTIVE_DECODERS.length;
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-100/60 via-blue-50/30 to-slate-50 text-slate-800 flex flex-col font-sans selection:bg-sky-200 selection:text-sky-950">
@@ -103,8 +52,8 @@ export default function App() {
       <Navbar
         activeTab={activeTab}
         setActiveTab={handleNavigate}
-        completedScenariosCount={totalCompletedExamples}
-        totalExamplesCount={totalAvailableExamples}
+        completedExamplesCount={completedDecoders.length}
+        totalExamplesCount={PERSPECTIVE_DECODERS.length}
         onOpenBreathe={handleStartBreathe}
       />
 
@@ -118,8 +67,6 @@ export default function App() {
               onStartBreathe={handleStartBreathe}
               completedDecoderCount={completedDecoders.length}
               totalDecoderCount={PERSPECTIVE_DECODERS.length}
-              completedScenarioCount={completedScenarios.length}
-              totalScenarioCount={SCENARIOS.length}
             />
           </section>
         )}
@@ -130,14 +77,14 @@ export default function App() {
             <div
               role="tablist"
               aria-label="Learn sections"
-              className="grid grid-cols-2 gap-1.5 p-1.5 bg-sky-100/70 rounded-full border border-sky-200/70 max-w-lg mx-auto shadow-2xs"
+              className="grid grid-cols-2 gap-1.5 p-1 bg-sky-100/75 rounded-full border border-sky-200/70 max-w-lg mx-auto shadow-2xs"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={learnView === 'iceberg'}
                 onClick={() => setLearnView('iceberg')}
-                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] py-2 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${
                   learnView === 'iceberg'
                     ? 'bg-white text-sky-950 shadow-xs border border-sky-200/80'
                     : 'text-slate-600 hover:text-sky-900'
@@ -152,7 +99,7 @@ export default function App() {
                 role="tab"
                 aria-selected={learnView === 'tips'}
                 onClick={() => setLearnView('tips')}
-                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] py-2 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${
                   learnView === 'tips'
                     ? 'bg-white text-sky-950 shadow-xs border border-sky-200/80'
                     : 'text-slate-600 hover:text-sky-900'
@@ -187,64 +134,14 @@ export default function App() {
           </section>
         )}
 
-        {/* 4. Real-Life Examples (2-pill switcher on mobile & desktop: Phrases vs Behavior Detective) */}
+        {/* 4. Real-Life Examples */}
         {activeTab === 'examples' && (
-          <section className="space-y-4 sm:space-y-6 animate-fade-in">
-            <div
-              role="tablist"
-              aria-label="Real-Life Examples sections"
-              className="grid grid-cols-2 gap-1.5 p-1.5 bg-sky-100/70 rounded-full border border-sky-200/70 max-w-lg mx-auto shadow-2xs"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={examplesView === 'phrases'}
-                onClick={() => setExamplesView('phrases')}
-                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all ${
-                  examplesView === 'phrases'
-                    ? 'bg-white text-sky-950 shadow-xs border border-sky-200/80'
-                    : 'text-slate-600 hover:text-sky-900'
-                }`}
-              >
-                <MessageCircleHeart className="w-4 h-4 text-cyan-600 shrink-0" />
-                <span>Phrases</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-100/90 text-cyan-900">
-                  {completedDecoders.length}/{PERSPECTIVE_DECODERS.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={examplesView === 'detective'}
-                onClick={() => setExamplesView('detective')}
-                className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all ${
-                  examplesView === 'detective'
-                    ? 'bg-white text-sky-950 shadow-xs border border-sky-200/80'
-                    : 'text-slate-600 hover:text-sky-900'
-                }`}
-              >
-                <Search className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>Detective</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100/90 text-indigo-900">
-                  {completedScenarios.length}/{SCENARIOS.length}
-                </span>
-              </button>
-            </div>
-
-            {examplesView === 'phrases' ? (
-              <PerspectiveDecoder
-                onOpenResources={() => handleNavigate('resources')}
-                completedCardIds={completedDecoders}
-                onToggleCardCompleted={handleToggleDecoderCompleted}
-              />
-            ) : (
-              <ScenarioDetective
-                onScenarioCompleted={handleScenarioCompleted}
-                completedScenarioIds={completedScenarios}
-                onOpenResources={() => handleNavigate('resources')}
-              />
-            )}
+          <section className="animate-fade-in">
+            <PerspectiveDecoder
+              onOpenResources={() => handleNavigate('resources')}
+              completedCardIds={completedDecoders}
+              onToggleCardCompleted={handleToggleDecoderCompleted}
+            />
           </section>
         )}
 
@@ -279,18 +176,14 @@ export default function App() {
       {/* Offline Mode Status Banner */}
       <OfflineIndicator />
 
-      {/* Soft Pillowed Footer with clearance for fixed bottom tab bar */}
-      <footer className="mt-auto border-t border-sky-100/70 bg-white/70 pt-6 pb-24 sm:pb-28 text-xs text-slate-500">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Soft Pillowed Footer with clearance for fixed iOS bottom tab bar & home indicator */}
+      <footer className="mt-auto border-t border-sky-100/70 bg-white/70 pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:pb-28 text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-center">
           <div className="flex items-center gap-2.5">
             <AppLogoIcon className="w-7 h-7 shrink-0" />
             <span className="font-semibold text-slate-700">Dementia Compass</span>
             <span className="text-slate-300">·</span>
             <span>Educational companion for family caregivers</span>
-          </div>
-
-          <div className="flex items-center gap-4 text-[11px] text-slate-500">
-            <span>Grounded in DICE™ & Kitwood Person-Centered Care</span>
           </div>
         </div>
       </footer>
